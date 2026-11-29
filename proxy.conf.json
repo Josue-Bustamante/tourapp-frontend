@@ -4,5 +4,11 @@
     "secure": false,
     "changeOrigin": true,
     "logLevel": "warn"
+  },
+  "/login": {
+    "target": "http://localhost:9494",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "warn"
   }
 }

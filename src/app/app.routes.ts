@@ -15,12 +15,14 @@ import { GuidesAdminComponent } from './pages/admin/guides-admin.component';
 import { DriversAdminComponent } from './pages/admin/drivers-admin.component';
 import { BusesAdminComponent } from './pages/admin/buses-admin.component';
 import { UsersAdminComponent } from './pages/admin/users-admin.component';
+import { LoginComponent } from './pages/login/login.component';
 
 export const routes: Routes = [
   {
     path: '',
     component: PublicLayoutComponent,
     children: [
+      { path: 'ingresar', component: LoginComponent, title: 'Ingresar · TourApp' },
       { path: '', component: HomeComponent, title: 'TourApp · Viajes que se sienten' },
       { path: 'tours', component: ToursComponent, title: 'Tours · TourApp' },
       { path: 'tours/:id', component: TourDetailComponent, title: 'Detalle del tour · TourApp' },
