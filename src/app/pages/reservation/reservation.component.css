@@ -340,13 +340,6 @@ mat-form-field {
   object-fit: cover;
 }
 
-.summary-demo {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  font-size: 0.65rem;
-}
-
 .summary-body {
   padding: 20px 22px 22px;
 }

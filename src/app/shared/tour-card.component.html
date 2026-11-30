@@ -6,9 +6,6 @@
         <mat-icon>schedule</mat-icon>
         {{ tour().durationHours | duracion }}
       </span>
-      @if (tour().demo) {
-        <span class="chip chip-glass demo-chip">Demo</span>
-      }
     </div>
     <span class="media-price">{{ tour().basePrice | money }} <small>/ persona</small></span>
   </div>

@@ -24,6 +24,8 @@ import { UserDataService } from '../../services/user-data.service';
 import { CrudDialogData, CrudField, CrudOption } from '../../shared/crud-types';
 import { FormDialogComponent } from '../../shared/form-dialog.component';
 import { FechaHoraPipe, MoneyPipe } from '../../pipes';
+import { apiErrorMessage } from '../../utils/api-error';
+import { nowLocalISO } from '../../utils/dates';
 
 @Component({
   selector: 'app-bookings-admin',
@@ -172,12 +174,10 @@ export class BookingsAdminComponent implements OnInit {
         this.users.set(users);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.rows.set([]);
         this.loading.set(false);
-        this.error.set(
-          'No se pudieron cargar las reservas. Verifica que Spring Boot esté disponible y que la API responda correctamente.',
-        );
+        this.error.set(apiErrorMessage(error, 'No se pudieron cargar las reservas.'));
       },
     });
   }
@@ -185,8 +185,10 @@ export class BookingsAdminComponent implements OnInit {
   protected loadBookings(): void {
     this.bookingService.findAll().subscribe({
       next: (bookings) => this.rows.set(bookings),
-      error: () =>
-        this.snackBar.open('No se pudieron actualizar las reservas.', 'Cerrar', { duration: 3500 }),
+      error: (error) =>
+        this.snackBar.open(apiErrorMessage(error, 'No se pudieron actualizar las reservas.'), 'Cerrar', {
+          duration: 3500,
+        }),
     });
   }
 
@@ -236,7 +238,8 @@ export class BookingsAdminComponent implements OnInit {
         ? 'Actualiza los datos de la reserva.'
         : 'Registra una reserva asociada a un cliente, un viaje y un usuario.',
       fields: this.fields(),
-      row: row as Record<string, any> | undefined,
+      // Al crear, la fecha y hora de la reserva parten de este momento.
+      row: (row ?? { dateTime: nowLocalISO() }) as Record<string, any>,
       isEdit,
     };
 
@@ -272,12 +275,12 @@ export class BookingsAdminComponent implements OnInit {
             });
             this.loadBookings();
           },
-          error: () =>
+          error: (error) =>
             this.snackBar.open(
-              'No se pudo guardar la reserva. Revisa los datos y relaciones.',
+              apiErrorMessage(error, 'No se pudo guardar la reserva.'),
               'Cerrar',
               {
-                duration: 4500,
+                duration: 5500,
                 horizontalPosition: 'right',
                 verticalPosition: 'top',
               },
@@ -296,8 +299,10 @@ export class BookingsAdminComponent implements OnInit {
         this.snackBar.open('Reserva eliminada', 'OK', { duration: 2400 });
         this.loadBookings();
       },
-      error: () =>
-        this.snackBar.open('No se pudo eliminar la reserva.', 'Cerrar', { duration: 4000 }),
+      error: (error) =>
+        this.snackBar.open(apiErrorMessage(error, 'No se pudo eliminar la reserva.'), 'Cerrar', {
+          duration: 5000,
+        }),
     });
   }
 }

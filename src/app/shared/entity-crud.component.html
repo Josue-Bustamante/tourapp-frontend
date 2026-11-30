@@ -12,10 +12,12 @@
       </div>
     </div>
 
-    <button mat-flat-button class="add-button" (click)="openCreate()">
-      <mat-icon>add</mat-icon>
-      {{ addLabel() }}
-    </button>
+    @if (!readOnly()) {
+      <button mat-flat-button class="add-button" (click)="openCreate()">
+        <mat-icon>add</mat-icon>
+        {{ addLabel() }}
+      </button>
+    }
   </header>
 
   <div class="toolbar">
@@ -69,7 +71,7 @@
         <p>
           {{ error() ? 'Revisa la conexión con el backend e inténtalo nuevamente.' : emptyText() }}
         </p>
-        @if (!error()) {
+        @if (!error() && !readOnly()) {
           <button mat-flat-button class="add-button" (click)="openCreate()">
             <mat-icon>add</mat-icon>
             {{ addLabel() }}

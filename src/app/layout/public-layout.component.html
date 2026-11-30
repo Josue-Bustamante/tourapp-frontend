@@ -23,10 +23,17 @@
     </nav>
 
     <div class="header-actions">
-      <a class="admin-link" routerLink="/admin" title="Panel administrativo">
-        <mat-icon>space_dashboard</mat-icon>
-        <span>Panel</span>
-      </a>
+      @if (auth.authenticated()) {
+        <a class="admin-link" routerLink="/admin" title="Panel administrativo">
+          <mat-icon>space_dashboard</mat-icon>
+          <span>Panel</span>
+        </a>
+      } @else {
+        <a class="admin-link" routerLink="/ingresar" title="Ingresar al sistema">
+          <mat-icon>login</mat-icon>
+          <span>Ingresar</span>
+        </a>
+      }
 
       <a class="btn btn-primary header-cta" routerLink="/tours">
         <span>Reservar</span>
@@ -60,10 +67,17 @@
             <mat-icon>arrow_forward</mat-icon>
           </a>
         }
-        <a routerLink="/admin" (click)="closeMenu()">
-          Panel administrativo
-          <mat-icon>space_dashboard</mat-icon>
-        </a>
+        @if (auth.authenticated()) {
+          <a routerLink="/admin" (click)="closeMenu()">
+            Panel administrativo
+            <mat-icon>space_dashboard</mat-icon>
+          </a>
+        } @else {
+          <a routerLink="/ingresar" (click)="closeMenu()">
+            Ingresar
+            <mat-icon>login</mat-icon>
+          </a>
+        }
       </nav>
       <a class="btn btn-accent mobile-cta" routerLink="/tours" (click)="closeMenu()">
         <mat-icon>travel_explore</mat-icon>
@@ -91,11 +105,6 @@
         Diseñamos experiencias que conectan con lo esencial: paisajes, personas y historias que se
         quedan contigo.
       </p>
-      <div class="social-row" aria-label="Redes sociales">
-        <a href="#" aria-label="Instagram"><mat-icon>photo_camera</mat-icon></a>
-        <a href="#" aria-label="Facebook"><mat-icon>public</mat-icon></a>
-        <a href="#" aria-label="YouTube"><mat-icon>play_circle</mat-icon></a>
-      </div>
     </div>
 
     <div class="footer-col">
@@ -103,7 +112,11 @@
       <a routerLink="/tours">Todos los tours</a>
       <a routerLink="/" fragment="destinos">Destinos</a>
       <a routerLink="/" fragment="nosotros">Nosotros</a>
-      <a routerLink="/admin">Panel administrativo</a>
+      @if (auth.authenticated()) {
+        <a routerLink="/admin">Panel administrativo</a>
+      } @else {
+        <a routerLink="/ingresar">Ingresar</a>
+      }
     </div>
 
     <div class="footer-col">
@@ -115,24 +128,15 @@
     </div>
 
     <div class="footer-news">
-      <h4>Cartas desde el camino</h4>
-      <p>Rutas nuevas, fechas de salida y pequeñas historias. Una vez al mes.</p>
-      <div class="news-form">
-        <input
-          #newsletterEmail
-          type="email"
-          placeholder="tu@correo.com"
-          aria-label="Correo electrónico"
-          (keyup.enter)="subscribe(newsletterEmail.value); newsletterEmail.value = ''"
-        />
-        <button
-          type="button"
-          aria-label="Suscribirme"
-          (click)="subscribe(newsletterEmail.value); newsletterEmail.value = ''"
-        >
-          <mat-icon>arrow_forward</mat-icon>
-        </button>
-      </div>
+      <h4>Atención</h4>
+      <p>
+        ¿Quieres cotizar una ruta privada o conocer las próximas salidas? Escríbenos y te
+        respondemos.
+      </p>
+      <a class="btn btn-accent" href="mailto:hola@tourapp.pe">
+        <mat-icon>mail</mat-icon>
+        Escribir al equipo
+      </a>
     </div>
   </div>
 

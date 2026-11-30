@@ -24,6 +24,7 @@ import { BusService } from '../../services/bus.service';
 import { CrudDialogData, CrudField, CrudOption } from '../../shared/crud-types';
 import { FormDialogComponent } from '../../shared/form-dialog.component';
 import { FechaPipe, HoraPipe } from '../../pipes';
+import { apiErrorMessage } from '../../utils/api-error';
 
 @Component({
   selector: 'app-trips-admin',
@@ -183,12 +184,10 @@ export class TripsAdminComponent implements OnInit {
         this.buses.set(buses);
         this.loading.set(false);
       },
-      error: () => {
+      error: (error) => {
         this.rows.set([]);
         this.loading.set(false);
-        this.error.set(
-          'No se pudieron cargar los viajes. Verifica que Spring Boot esté disponible y que la API responda correctamente.',
-        );
+        this.error.set(apiErrorMessage(error, 'No se pudieron cargar los viajes.'));
       },
     });
   }
@@ -196,8 +195,10 @@ export class TripsAdminComponent implements OnInit {
   protected loadTrips(): void {
     this.tripService.findAll().subscribe({
       next: (trips) => this.rows.set(trips),
-      error: () =>
-        this.snackBar.open('No se pudieron actualizar los viajes.', 'Cerrar', { duration: 3500 }),
+      error: (error) =>
+        this.snackBar.open(apiErrorMessage(error, 'No se pudieron actualizar los viajes.'), 'Cerrar', {
+          duration: 3500,
+        }),
     });
   }
 
@@ -275,9 +276,9 @@ export class TripsAdminComponent implements OnInit {
             });
             this.loadTrips();
           },
-          error: () =>
-            this.snackBar.open('No se pudo guardar el viaje. Revisa los datos.', 'Cerrar', {
-              duration: 4200,
+          error: (error) =>
+            this.snackBar.open(apiErrorMessage(error, 'No se pudo guardar el viaje.'), 'Cerrar', {
+              duration: 5200,
               horizontalPosition: 'right',
               verticalPosition: 'top',
             }),
@@ -297,14 +298,10 @@ export class TripsAdminComponent implements OnInit {
         this.snackBar.open('Viaje eliminado', 'OK', { duration: 2400 });
         this.loadTrips();
       },
-      error: () =>
-        this.snackBar.open(
-          'No se pudo eliminar el viaje. Puede tener reservas asociadas.',
-          'Cerrar',
-          {
-            duration: 4200,
-          },
-        ),
+      error: (error) =>
+        this.snackBar.open(apiErrorMessage(error, 'No se pudo eliminar el viaje.'), 'Cerrar', {
+          duration: 5200,
+        }),
     });
   }
 }

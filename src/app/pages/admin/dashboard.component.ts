@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import { Observable, catchError, forkJoin, of } from 'rxjs';
 import { Booking } from '../../models/booking';
 import { Client } from '../../models/client';
 import { Driver } from '../../models/driver';
@@ -19,6 +19,7 @@ import { TourService } from '../../services/tour.service';
 import { TripService } from '../../services/trip.service';
 import { UserDataService } from '../../services/user-data.service';
 import { FechaPipe, HoraPipe, MoneyPipe } from '../../pipes';
+import { todayISO } from '../../utils/dates';
 
 interface MonthBar {
   label: string;
@@ -82,9 +83,9 @@ export class DashboardComponent implements OnInit {
   });
 
   protected readonly upcomingTrips = computed(() => {
-    const todayISO = new Date().toISOString().slice(0, 10);
+    const today = todayISO();
     return this.trips()
-      .filter((trip) => trip.tripDate >= todayISO)
+      .filter((trip) => trip.tripDate >= today)
       .sort((a, b) =>
         `${a.tripDate}T${a.departureTime}`.localeCompare(`${b.tripDate}T${b.departureTime}`),
       )
@@ -159,31 +160,39 @@ export class DashboardComponent implements OnInit {
     this.loading.set(true);
     this.error.set(null);
 
+    // Cada consulta es independiente: si una falla, el resto del panel sigue mostrándose.
+    const failed: string[] = [];
+    const safe = <T>(label: string, source: Observable<T[]>): Observable<T[]> =>
+      source.pipe(
+        catchError(() => {
+          failed.push(label);
+          return of([] as T[]);
+        }),
+      );
+
     forkJoin({
-      tours: this.tourService.findAll(),
-      trips: this.tripService.findAll().pipe(catchError(() => of([]))),
-      bookings: this.bookingService.findAll(),
-      clients: this.clientService.findAll(),
-      guides: this.guideService.findAll(),
-      drivers: this.driverService.findAll().pipe(catchError(() => of([]))),
-      users: this.userService.findAll(),
-    }).subscribe({
-      next: (data) => {
-        this.tours.set(data.tours);
-        this.trips.set(data.trips);
-        this.bookings.set(data.bookings);
-        this.clients.set(data.clients);
-        this.guides.set(data.guides);
-        this.drivers.set(data.drivers);
-        this.users.set(data.users);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
+      tours: safe('tours', this.tourService.findAll()),
+      trips: safe('viajes', this.tripService.findAll()),
+      bookings: safe('reservas', this.bookingService.findAll()),
+      clients: safe('clientes', this.clientService.findAll()),
+      guides: safe('guías', this.guideService.findAll()),
+      drivers: safe('conductores', this.driverService.findAll()),
+      users: safe('usuarios', this.userService.findAll()),
+    }).subscribe((data) => {
+      this.tours.set(data.tours);
+      this.trips.set(data.trips);
+      this.bookings.set(data.bookings);
+      this.clients.set(data.clients);
+      this.guides.set(data.guides);
+      this.drivers.set(data.drivers);
+      this.users.set(data.users);
+      this.loading.set(false);
+
+      if (failed.length) {
         this.error.set(
-          'No se pudieron cargar los indicadores. Verifica que Spring Boot esté disponible y que la API responda correctamente.',
+          `No se pudieron cargar: ${failed.join(', ')}. Los indicadores pueden estar incompletos.`,
         );
-      },
+      }
     });
   }
 

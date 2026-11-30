@@ -16,6 +16,7 @@ import { DriversAdminComponent } from './pages/admin/drivers-admin.component';
 import { BusesAdminComponent } from './pages/admin/buses-admin.component';
 import { UsersAdminComponent } from './pages/admin/users-admin.component';
 import { LoginComponent } from './pages/login/login.component';
+import { authGuard } from './guards/auth.guard';
 
 export const routes: Routes = [
   {
@@ -29,6 +30,7 @@ export const routes: Routes = [
       {
         path: 'reservar/:idTour',
         component: ReservationComponent,
+        canActivate: [authGuard],
         title: 'Reserva tu viaje · TourApp',
       },
     ],
@@ -36,6 +38,7 @@ export const routes: Routes = [
   {
     path: 'admin',
     component: AdminLayoutComponent,
+    canActivate: [authGuard],
     children: [
       { path: '', component: DashboardComponent, title: 'Dashboard · TourApp' },
       { path: 'tours', component: ToursAdminComponent, title: 'Tours · Administración' },

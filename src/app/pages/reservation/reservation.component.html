@@ -4,6 +4,16 @@
       <mat-progress-bar mode="indeterminate"></mat-progress-bar>
       <p>Preparando tu reserva…</p>
     </div>
+  } @else if (loadError()) {
+    <div class="empty-state not-found">
+      <mat-icon>cloud_off</mat-icon>
+      <h3>No pudimos preparar la reserva</h3>
+      <p>{{ loadError() }}</p>
+      <button type="button" class="btn btn-primary" (click)="load()">
+        <mat-icon>refresh</mat-icon>
+        Reintentar
+      </button>
+    </div>
   } @else if (notFound() || !tour()) {
     <div class="empty-state not-found">
       <mat-icon>confirmation_number</mat-icon>
@@ -51,27 +61,14 @@
           </div>
         </div>
 
-        @if (done.demo) {
-          <div class="notice">
-            <mat-icon>info</mat-icon>
-            <div>
-              <strong>Reserva de demostración</strong>
-              <p>
-                El backend no está conectado, así que esta reserva no se guardó en la base de datos.
-                Al iniciar Spring Boot podrás completar el proceso real.
-              </p>
-            </div>
-          </div>
-        }
-
         <div class="success-actions">
           <a class="btn btn-primary" routerLink="/tours">
             <mat-icon>travel_explore</mat-icon>
             Explorar más tours
           </a>
-          <a class="btn btn-outline" routerLink="/">
-            <mat-icon>home</mat-icon>
-            Volver al inicio
+          <a class="btn btn-outline" routerLink="/admin/bookings">
+            <mat-icon>confirmation_number</mat-icon>
+            Ver reservas
           </a>
         </div>
       </div>
@@ -92,44 +89,18 @@
         <span class="eyebrow">Reserva tu experiencia</span>
         <h1>Unos pocos datos y<br /><em>nos vamos.</em></h1>
         <p class="head-sub">
-          Elige tu fecha, cuéntanos quién viaja y confirma. No se realiza ningún cobro en este paso.
+          Elige la salida, indica quién viaja y confirma la reserva.
         </p>
       </header>
-
-      @if (isDemo()) {
-        <div class="notice">
-          <mat-icon>info</mat-icon>
-          <div>
-            <strong>Estás en modo demostración</strong>
-            <p>
-              No hay conexión con la API o la base de datos está vacía. Puedes recorrer el flujo
-              completo; la reserva final será simulada.
-            </p>
-          </div>
-        </div>
-      }
 
       @if (!hasTrips()) {
         <div class="notice notice--error">
           <mat-icon>event_busy</mat-icon>
           <div>
-            <strong>No hay salidas programadas</strong>
+            <strong>No hay salidas próximas</strong>
             <p>
-              Este tour todavía no tiene viajes creados. Escríbenos a
-              <a href="mailto:hola@tourapp.pe">hola@tourapp.pe</a> y coordinamos una fecha.
-            </p>
-          </div>
-        </div>
-      }
-
-      @if (!isDemo() && !hasUsers()) {
-        <div class="notice notice--error">
-          <mat-icon>manage_accounts</mat-icon>
-          <div>
-            <strong>Falta un usuario del sistema</strong>
-            <p>
-              Las reservas se asocian a un usuario. Crea al menos uno desde el
-              <a routerLink="/admin/users">panel administrativo</a> para completar el proceso.
+              Este tour no tiene viajes programados a futuro. Crea uno desde
+              <a routerLink="/admin/trips">Viajes</a> para poder reservarlo.
             </p>
           </div>
         </div>
@@ -145,7 +116,7 @@
             <header class="step-head">
               <span class="step-number">01</span>
               <div>
-                <h2>Elige tu salida</h2>
+                <h2>Elige la salida</h2>
                 <p>Selecciona la fecha y cuántas personas viajan.</p>
               </div>
             </header>
@@ -168,7 +139,7 @@
               <div class="travelers-box">
                 <div>
                   <strong>Viajeros</strong>
-                  <span>Máximo 10 personas por reserva</span>
+                  <span>Máximo {{ maxTravelers }} personas por reserva</span>
                 </div>
                 <div class="stepper">
                   <button
@@ -184,7 +155,7 @@
                     type="button"
                     aria-label="Agregar viajero"
                     (click)="changeTravelers(1)"
-                    [disabled]="travelers() >= 10"
+                    [disabled]="travelers() >= maxTravelers"
                   >
                     <mat-icon>add</mat-icon>
                   </button>
@@ -197,8 +168,8 @@
             <header class="step-head">
               <span class="step-number">02</span>
               <div>
-                <h2>Datos del viajero</h2>
-                <p>¿Ya viajaste con nosotros o es tu primera vez?</p>
+                <h2>Titular de la reserva</h2>
+                <p>Busca un cliente registrado o crea una ficha nueva.</p>
               </div>
             </header>
 
@@ -206,33 +177,48 @@
               <div class="mode-toggle" role="group" aria-label="Tipo de cliente">
                 <button
                   type="button"
-                  [class.active]="form.controls.mode.value === 'existing'"
+                  [class.active]="mode() === 'existing'"
                   [disabled]="!clients().length"
                   (click)="modeChanged('existing')"
                 >
                   <mat-icon>person_search</mat-icon>
-                  Ya soy cliente
+                  Cliente registrado
                 </button>
                 <button
                   type="button"
-                  [class.active]="form.controls.mode.value === 'new'"
+                  [class.active]="mode() === 'new'"
                   (click)="modeChanged('new')"
                 >
                   <mat-icon>person_add</mat-icon>
-                  Soy nuevo
+                  Cliente nuevo
                 </button>
               </div>
 
-              @if (form.controls.mode.value === 'existing') {
+              @if (mode() === 'existing') {
                 <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
-                  <mat-label>Selecciona tu ficha</mat-label>
+                  <mat-label>Buscar por nombre, DNI o correo</mat-label>
+                  <mat-icon matPrefix>search</mat-icon>
+                  <input
+                    matInput
+                    type="search"
+                    autocomplete="off"
+                    [value]="clientQuery()"
+                    (input)="setClientQuery($any($event.target).value)"
+                  />
+                </mat-form-field>
+
+                <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+                  <mat-label>Cliente</mat-label>
                   <mat-select formControlName="idClient">
-                    @for (client of clients(); track client.idClient) {
+                    @for (client of filteredClients(); track client.idClient) {
                       <mat-option [value]="client.idClient">
                         {{ client.firstName }} {{ client.lastName }} · {{ client.dni }}
                       </mat-option>
                     }
                   </mat-select>
+                  @if (!filteredClients().length) {
+                    <mat-hint>Ningún cliente coincide con la búsqueda.</mat-hint>
+                  }
                   @if (showError('idClient')) {
                     <mat-error>{{ showError('idClient') }}</mat-error>
                   }
@@ -240,7 +226,7 @@
               } @else {
                 <p class="form-hint">
                   <mat-icon>info</mat-icon>
-                  Crearemos tu ficha de cliente con estos datos al confirmar la reserva.
+                  Se creará la ficha del cliente con estos datos al confirmar la reserva.
                 </p>
 
                 <div class="fields-grid">
@@ -296,43 +282,17 @@
             </div>
           </section>
 
-          @if (!isDemo()) {
-            <section class="form-card">
-              <header class="step-head">
-                <span class="step-number">03</span>
-                <div>
-                  <h2>Usuario asociado</h2>
-                  <p>La reserva se registra a nombre de un usuario del sistema.</p>
-                </div>
-              </header>
-
-              <div class="step-body">
-                <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
-                  <mat-label>Usuario</mat-label>
-                  <mat-select formControlName="idUser">
-                    @for (user of enabledUsers(); track user.idUser) {
-                      <mat-option [value]="user.idUser">{{ user.nameUser }}</mat-option>
-                    }
-                  </mat-select>
-                  @if (showError('idUser')) {
-                    <mat-error>{{ showError('idUser') }}</mat-error>
-                  }
-                </mat-form-field>
-              </div>
-            </section>
-          }
-
           <button
             type="submit"
             class="btn btn-accent btn-lg submit-button"
-            [disabled]="submitting() || !hasTrips() || (!isDemo() && !hasUsers())"
+            [disabled]="!canSubmit()"
           >
             @if (submitting()) {
               <mat-icon class="spin">progress_activity</mat-icon>
               Procesando…
             } @else {
               <mat-icon>check_circle</mat-icon>
-              {{ isDemo() ? 'Simular reserva' : 'Confirmar reserva' }}
+              Confirmar reserva
             }
           </button>
 
@@ -346,9 +306,6 @@
           <div class="summary-card">
             <div class="summary-media">
               <img [src]="image()" [alt]="currentTour.nameTour" />
-              @if (currentTour.demo) {
-                <span class="chip chip-glass summary-demo">Demo</span>
-              }
             </div>
 
             <div class="summary-body">
@@ -359,7 +316,9 @@
                 <span
                   ><mat-icon>schedule</mat-icon> {{ currentTour.durationHours | duracion }}</span
                 >
-                <span><mat-icon>star</mat-icon> 4.9 · 128 opiniones</span>
+                <span
+                  ><mat-icon>place</mat-icon> {{ currentTour.places?.length ?? 0 }} lugares</span
+                >
               </div>
 
               <div class="summary-lines">
@@ -381,6 +340,10 @@
                   <span>Precio por persona</span>
                   <strong>{{ unitPrice() | money }}</strong>
                 </div>
+                <div>
+                  <span>Registrada por</span>
+                  <strong>{{ username() }}</strong>
+                </div>
               </div>
 
               <div class="summary-total">
@@ -389,8 +352,8 @@
               </div>
 
               <p class="summary-note">
-                <mat-icon>verified_user</mat-icon>
-                Cancelación gratuita hasta 48 h antes de la salida.
+                <mat-icon>info</mat-icon>
+                El total es el precio por persona multiplicado por la cantidad de viajeros.
               </p>
             </div>
           </div>

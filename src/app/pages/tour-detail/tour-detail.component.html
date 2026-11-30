@@ -4,6 +4,17 @@
     <div class="loading-line"></div>
     <div class="loading-line short"></div>
   </div>
+} @else if (loadError()) {
+  <div class="container not-found">
+    <span class="not-found-icon"><mat-icon>cloud_off</mat-icon></span>
+    <span class="eyebrow">Sin conexión</span>
+    <h1>No pudimos cargar este tour.</h1>
+    <p>{{ loadError() }}</p>
+    <button type="button" class="btn btn-primary" (click)="load()">
+      <mat-icon>refresh</mat-icon>
+      Reintentar
+    </button>
+  </div>
 } @else if (notFound() || !tour()) {
   <div class="container not-found">
     <span class="not-found-icon"><mat-icon>explore_off</mat-icon></span>
@@ -34,9 +45,6 @@
         </nav>
 
         <div class="banner-badges">
-          @if (currentTour.demo) {
-            <span class="chip chip-glass">Vista demo</span>
-          }
           <span class="chip chip-glass">
             <mat-icon>schedule</mat-icon>
             {{ currentTour.durationHours | duracion }}
@@ -51,12 +59,9 @@
         <p class="banner-description">{{ currentTour.description }}</p>
 
         <div class="banner-meta">
-          <span class="stars">★★★★★</span>
-          <span>4.9 · 128 opiniones</span>
+          <span><mat-icon>verified</mat-icon> Guía asignado a cada salida</span>
           <span class="meta-dot"></span>
-          <span><mat-icon>verified</mat-icon> Guías certificados</span>
-          <span class="meta-dot"></span>
-          <span><mat-icon>groups</mat-icon> Grupos pequeños</span>
+          <span><mat-icon>directions_bus</mat-icon> Transporte con conductor</span>
         </div>
       </div>
     </section>
@@ -68,10 +73,10 @@
           <h2>Lo que vas a vivir.</h2>
           <p class="lead">{{ currentTour.description }}</p>
           <p>
-            Salimos temprano para aprovechar la luz y evitar las horas de mayor afluencia. Durante
-            el camino, nuestro guía compartirá historias, datos y pequeñas leyendas que no aparecen
-            en las guías de viaje. Habrá tiempo para fotografías, descansos y para simplemente
-            mirar.
+            Esta experiencia dura {{ currentTour.durationHours | duracion }} y recorre
+            {{ currentTour.places?.length ?? 0 }}
+            {{ currentTour.places?.length === 1 ? 'lugar' : 'lugares' }}. Tu guía te acompañará
+            durante todo el recorrido.
           </p>
         </section>
 
@@ -98,9 +103,9 @@
                     <h3>{{ place.namePlace }}</h3>
                     <p>
                       @if (hasEntryFee(place.entryFee)) {
-                        Entrada incluida · {{ place.entryFee | money }}
+                        Tarifa de ingreso · {{ place.entryFee | money }}
                       } @else {
-                        Acceso libre · incluido en la experiencia
+                        Ingreso libre
                       }
                     </p>
                   </div>
@@ -111,13 +116,13 @@
           } @else {
             <div class="empty-state">
               <mat-icon>map</mat-icon>
-              <p>El itinerario detallado se compartirá al confirmar tu reserva.</p>
+              <p>El itinerario detallado de este tour aún no está disponible.</p>
             </div>
           }
         </section>
 
         <section class="content-block">
-          <span class="eyebrow">Todo incluido</span>
+          <span class="eyebrow">La salida</span>
           <h2>Pensado para que solo disfrutes.</h2>
           <div class="included-grid">
             @for (item of included; track item) {
@@ -135,8 +140,8 @@
             <h3>Antes de reservar</h3>
             <p>
               Lleva ropa cómoda, protector solar y una botella de agua. Si viajas en temporada de
-              lluvias, suma una casaca impermeable. Las salidas pueden ajustarse por condiciones
-              climáticas; en ese caso te ofreceremos una fecha alternativa o el reembolso completo.
+              lluvias, suma una casaca impermeable. Consulta con la agencia las condiciones de
+              cancelación y reprogramación de tu salida.
             </p>
           </div>
         </section>
@@ -150,91 +155,87 @@
               <span class="price-value">{{ currentTour.basePrice | money }}</span>
               <span class="price-unit">/ persona</span>
             </div>
-            <span class="rating-badge">
-              <span class="stars">★</span>
-              4.9
-            </span>
           </div>
 
           <div class="booking-divider"></div>
 
-          <div class="booking-section">
-            <h3><mat-icon>calendar_month</mat-icon> Elige tu salida</h3>
-
-            @if (availableTrips().length) {
-              <div class="date-options">
-                @for (trip of availableTrips(); track trip.idTrip) {
-                  <button
-                    type="button"
-                    class="date-option"
-                    [class.active]="selectedTripId() === trip.idTrip"
-                    (click)="selectedTripId.set(trip.idTrip ?? null)"
-                  >
-                    <span class="date-day">{{ trip.tripDate | fecha }}</span>
-                    <span class="date-time">{{ trip.departureTime | hora }}</span>
-                  </button>
-                }
-              </div>
-            } @else {
-              <div class="no-dates">
-                <mat-icon>event_busy</mat-icon>
-                <p>Aún no hay salidas programadas para este tour.</p>
-                <a href="mailto:hola@tourapp.pe?subject=Consulta%20de%20disponibilidad">
-                  Consultar disponibilidad
-                </a>
-              </div>
-            }
-          </div>
-
-          <div class="booking-section">
-            <h3><mat-icon>groups</mat-icon> Viajeros</h3>
-            <div class="travelers-row">
-              <button
-                type="button"
-                aria-label="Quitar viajero"
-                (click)="changeTravelers(-1)"
-                [disabled]="travelers() <= 1"
-              >
-                <mat-icon>remove</mat-icon>
-              </button>
-              <span>{{ travelers() }}</span>
-              <button
-                type="button"
-                aria-label="Agregar viajero"
-                (click)="changeTravelers(1)"
-                [disabled]="travelers() >= 10"
-              >
-                <mat-icon>add</mat-icon>
-              </button>
-              <small>Máximo 10 por reserva</small>
+          @if (!loggedIn()) {
+            <div class="no-dates">
+              <mat-icon>lock</mat-icon>
+              <p>Inicia sesión para ver las salidas programadas y registrar una reserva.</p>
+              <a routerLink="/ingresar" [queryParams]="{ returnUrl: loginUrl() }">Ingresar</a>
             </div>
-          </div>
+          } @else {
+            <div class="booking-section">
+              <h3><mat-icon>calendar_month</mat-icon> Elige tu salida</h3>
 
-          <div class="booking-total">
-            <span>Total estimado</span>
-            <strong>{{ total() | money }}</strong>
-          </div>
+              @if (tripsError()) {
+                <div class="no-dates">
+                  <mat-icon>cloud_off</mat-icon>
+                  <p>{{ tripsError() }}</p>
+                </div>
+              } @else if (trips().length) {
+                <div class="date-options">
+                  @for (trip of trips(); track trip.idTrip) {
+                    <button
+                      type="button"
+                      class="date-option"
+                      [class.active]="selectedTripId() === trip.idTrip"
+                      (click)="selectedTripId.set(trip.idTrip ?? null)"
+                    >
+                      <span class="date-day">{{ trip.tripDate | fecha }}</span>
+                      <span class="date-time">{{ trip.departureTime | hora }}</span>
+                    </button>
+                  }
+                </div>
+              } @else {
+                <div class="no-dates">
+                  <mat-icon>event_busy</mat-icon>
+                  <p>Aún no hay salidas programadas para este tour.</p>
+                  <a routerLink="/admin/trips">Programar una salida</a>
+                </div>
+              }
+            </div>
 
-          <button
-            type="button"
-            class="btn btn-accent reserve-button"
-            [disabled]="!selectedTripId()"
-            (click)="reserve()"
-          >
-            <mat-icon>confirmation_number</mat-icon>
-            Reservar ahora
-          </button>
+            <div class="booking-section">
+              <h3><mat-icon>groups</mat-icon> Viajeros</h3>
+              <div class="travelers-row">
+                <button
+                  type="button"
+                  aria-label="Quitar viajero"
+                  (click)="changeTravelers(-1)"
+                  [disabled]="travelers() <= 1"
+                >
+                  <mat-icon>remove</mat-icon>
+                </button>
+                <span>{{ travelers() }}</span>
+                <button
+                  type="button"
+                  aria-label="Agregar viajero"
+                  (click)="changeTravelers(1)"
+                  [disabled]="travelers() >= maxTravelers"
+                >
+                  <mat-icon>add</mat-icon>
+                </button>
+                <small>Máximo {{ maxTravelers }} por reserva</small>
+              </div>
+            </div>
 
-          <p class="booking-foot">
-            <mat-icon>lock</mat-icon>
-            No se cobra nada en este paso
-          </p>
+            <div class="booking-total">
+              <span>Total estimado</span>
+              <strong>{{ total() | money }}</strong>
+            </div>
 
-          <ul class="booking-perks">
-            <li><mat-icon>check_circle</mat-icon> Cancelación gratuita hasta 48 h antes</li>
-            <li><mat-icon>check_circle</mat-icon> Confirmación inmediata</li>
-            <li><mat-icon>check_circle</mat-icon> Pago seguro al confirmar</li>
-          </ul>
+            <button
+              type="button"
+              class="btn btn-accent reserve-button"
+              [disabled]="!selectedTripId()"
+              (click)="reserve()"
+            >
+              <mat-icon>confirmation_number</mat-icon>
+              Continuar con la reserva
+            </button>
+          }
         </div>
 
         <div class="help-card">

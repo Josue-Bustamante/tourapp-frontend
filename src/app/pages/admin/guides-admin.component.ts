@@ -56,8 +56,8 @@ export class GuidesAdminComponent {
       label: 'Teléfono',
       required: true,
       maxLength: 15,
-      pattern: '^[0-9+\\s-]{6,15}$',
-      patternMessage: 'Ingresa un teléfono válido',
+      pattern: '^[0-9+\\s-]{9,15}$',
+      patternMessage: 'Ingresa un teléfono válido (entre 9 y 15 caracteres)',
     },
     { key: 'miceturCard', label: 'Credencial MICETUR', required: true, maxLength: 20 },
   ];

@@ -18,7 +18,6 @@ export const appConfig: ApplicationConfig = {
         scrollPositionRestoration: 'enabled',
       }),
     ),
-    provideHttpClient(withFetch()),
     { provide: MatPaginatorIntl, useClass: SpanishPaginatorIntl },
   ],
 };

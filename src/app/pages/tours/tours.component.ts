@@ -8,6 +8,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Tour } from '../../models/tour';
 import { TourService } from '../../services/tour.service';
 import { TourCardComponent } from '../../shared/tour-card.component';
+import { apiErrorMessage } from '../../utils/api-error';
 
 type DurationFilter = 'all' | 'short' | 'half' | 'long';
 type SortOption = 'recommended' | 'price-asc' | 'price-desc' | 'duration-asc' | 'name';
@@ -32,7 +33,7 @@ export class ToursComponent {
 
   protected readonly loading = signal(true);
   protected readonly tours = signal<Tour[]>([]);
-  protected readonly demoMode = this.tourService.$demoMode;
+  protected readonly error = signal('');
 
   protected readonly query = signal(this.route.snapshot.queryParamMap.get('q') ?? '');
   protected readonly duration = signal<DurationFilter>('all');
@@ -94,12 +95,22 @@ export class ToursComponent {
   );
 
   constructor() {
-    this.tourService.findAllWithFallback().subscribe({
+    this.load();
+  }
+
+  protected load(): void {
+    this.loading.set(true);
+    this.error.set('');
+
+    this.tourService.findAll().subscribe({
       next: (tours) => {
-        this.tours.set(tours);
+        this.tours.set([...tours].sort((a, b) => Number(a.idTour) - Number(b.idTour)));
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: (error) => {
+        this.error.set(apiErrorMessage(error, 'No se pudo cargar el catálogo.'));
+        this.loading.set(false);
+      },
     });
   }
 

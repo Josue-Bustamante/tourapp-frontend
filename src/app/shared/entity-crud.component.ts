@@ -23,6 +23,7 @@ import { CrudColumn, CrudColumnType, CrudDialogData, CrudField } from './crud-ty
 import { FormDialogComponent } from './form-dialog.component';
 import { CrudService } from '../services/crud-service';
 import { FechaHoraPipe, FechaPipe, HoraPipe, MoneyPipe } from '../pipes';
+import { apiErrorMessage } from '../utils/api-error';
 
 @Component({
   selector: 'app-entity-crud',
@@ -54,6 +55,8 @@ export class EntityCrudComponent implements OnInit {
   readonly service = input.required<CrudService<any>>();
   readonly idKey = input.required<string>();
   readonly searchKeys = input<string[]>([]);
+  /** Solo lectura: oculta crear, editar y eliminar (para recursos que el backend no permite modificar). */
+  readonly readOnly = input(false);
   readonly searchPlaceholder = input('Buscar...');
   readonly addLabel = input('Nuevo registro');
   readonly emptyTitle = input('Aún no hay registros');
@@ -102,7 +105,7 @@ export class EntityCrudComponent implements OnInit {
 
   protected readonly displayedColumns = computed(() => [
     ...this.columns().map((column) => column.key),
-    'actions',
+    ...(this.readOnly() ? [] : ['actions']),
   ]);
 
   constructor() {
@@ -128,12 +131,10 @@ export class EntityCrudComponent implements OnInit {
           this.rows.set(this.sortById(data));
           this.loading.set(false);
         },
-        error: () => {
+        error: (error) => {
           this.rows.set([]);
           this.loading.set(false);
-          this.error.set(
-            'No se pudieron cargar los datos. Verifica que Spring Boot esté disponible y que la API responda correctamente.',
-          );
+          this.error.set(apiErrorMessage(error, 'No se pudieron cargar los datos.'));
         },
       });
   }
@@ -224,12 +225,12 @@ export class EntityCrudComponent implements OnInit {
             );
             this.load();
           },
-          error: () => {
-            this.snackBar.open(
-              'No se pudo guardar. Revisa los datos y vuelve a intentarlo.',
-              'Cerrar',
-              { duration: 4200, horizontalPosition: 'right', verticalPosition: 'top' },
-            );
+          error: (error) => {
+            this.snackBar.open(apiErrorMessage(error, 'No se pudo guardar el registro.'), 'Cerrar', {
+              duration: 5200,
+              horizontalPosition: 'right',
+              verticalPosition: 'top',
+            });
           },
         });
       });
@@ -252,9 +253,9 @@ export class EntityCrudComponent implements OnInit {
           });
           this.load();
         },
-        error: () => {
-          this.snackBar.open('No se pudo eliminar. Puede tener registros relacionados.', 'Cerrar', {
-            duration: 4200,
+        error: (error) => {
+          this.snackBar.open(apiErrorMessage(error, 'No se pudo eliminar el registro.'), 'Cerrar', {
+            duration: 5200,
             horizontalPosition: 'right',
             verticalPosition: 'top',
           });

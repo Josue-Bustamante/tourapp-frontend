@@ -58,10 +58,6 @@
           </span>
         </div>
         <div class="hero-card-body">
-          <div class="hero-rating">
-            <span class="stars">★★★★★</span>
-            <span>4.9 · 128 opiniones</span>
-          </div>
           <h3>{{ tour.nameTour }}</h3>
           <div class="hero-card-meta">
             <span><mat-icon>schedule</mat-icon> {{ tour.durationHours | duracion }}</span>
@@ -82,40 +78,27 @@
   </div>
 </section>
 
-<section class="stats-band">
-  <div class="container stats-grid">
-    <div class="stat">
-      <strong>12</strong>
-      <span>destinos curados</span>
-    </div>
-    <div class="stat">
-      <strong>+2,400</strong>
-      <span>viajeros acompañados</span>
-    </div>
-    <div class="stat">
-      <strong>4.9<span>/5</span></strong>
-      <span>valoración promedio</span>
-    </div>
-    <div class="stat">
-      <strong>8</strong>
-      <span>años recorriendo el Perú</span>
-    </div>
-  </div>
-</section>
-
-@if (demoMode()) {
-  <div class="container demo-wrap">
-    <div class="notice">
-      <mat-icon>info</mat-icon>
-      <div>
-        <strong>Vista de demostración</strong>
-        <p>
-          El backend no está disponible o aún no hay tours publicados. Estás viendo un catálogo de
-          ejemplo; al conectar Spring Boot se mostrarán los datos reales.
-        </p>
+@if (!loading() && tours().length) {
+  <section class="stats-band">
+    <div class="container stats-grid">
+      <div class="stat">
+        <strong>{{ stats().tours }}</strong>
+        <span>{{ stats().tours === 1 ? 'tour disponible' : 'tours disponibles' }}</span>
+      </div>
+      <div class="stat">
+        <strong>{{ stats().places }}</strong>
+        <span>{{ stats().places === 1 ? 'lugar en nuestras rutas' : 'lugares en nuestras rutas' }}</span>
+      </div>
+      <div class="stat">
+        <strong>{{ stats().minPrice | money }}</strong>
+        <span>precio desde, por persona</span>
+      </div>
+      <div class="stat">
+        <strong>{{ stats().avgHours | duracion }}</strong>
+        <span>duración promedio</span>
       </div>
     </div>
-  </div>
+  </section>
 }
 
 <section id="destinos" class="section destinations">
@@ -181,6 +164,23 @@
           </div>
         }
       </div>
+    } @else if (error()) {
+      <div class="notice notice--error">
+        <mat-icon>cloud_off</mat-icon>
+        <div>
+          <strong>No se pudieron cargar los tours</strong>
+          <p>{{ error() }}</p>
+        </div>
+        <button type="button" class="btn btn-outline" (click)="load()">Reintentar</button>
+      </div>
+    } @else if (!featuredTours().length) {
+      <div class="notice">
+        <mat-icon>info</mat-icon>
+        <div>
+          <strong>Aún no hay tours publicados</strong>
+          <p>Muy pronto publicaremos nuevas experiencias. Vuelve a visitarnos.</p>
+        </div>
+      </div>
     } @else {
       <div class="featured-grid">
         @for (tour of featuredTours(); track tour.idTour) {
@@ -195,10 +195,12 @@
   <div class="container about-grid">
     <div class="about-media">
       <img src="img/group.jpg" alt="Viajeros compartiendo una experiencia en Perú" loading="lazy" />
-      <div class="about-badge">
-        <strong>98%</strong>
-        <span>recomendaría TourApp</span>
-      </div>
+      @if (tours().length) {
+        <div class="about-badge">
+          <strong>{{ stats().tours }}</strong>
+          <span>{{ stats().tours === 1 ? 'experiencia para elegir' : 'experiencias para elegir' }}</span>
+        </div>
+      }
       <div class="about-quote">
         <mat-icon>format_quote</mat-icon>
         <p>“Viajar es la única cosa que compras y te hace más rico.”</p>
@@ -210,8 +212,7 @@
       <h2>Menos prisa.<br /><em>Más encuentros.</em></h2>
       <p class="lead">
         Somos un equipo de guías, conductores y viajeros que cree que el mejor turismo es el que se
-        toma su tiempo. Por eso diseñamos grupos pequeños, rutas cuidadas y días con espacio para
-        improvisar.
+        toma su tiempo. Por eso cuidamos cada ruta, cada salida y cada detalle del recorrido.
       </p>
 
       <div class="benefit-list">
@@ -241,7 +242,7 @@
     <div class="section-head section-head--center">
       <span class="eyebrow">Así de simple</span>
       <h2>Tu viaje, en tres pasos.</h2>
-      <p>Sin formularios eternos ni letra pequeña. Solo tú, el destino y nosotros.</p>
+      <p>Un proceso claro, de la elección del tour a la salida.</p>
     </div>
 
     <div class="steps-grid">
@@ -254,40 +255,6 @@
           <h3>{{ step.title }}</h3>
           <p>{{ step.text }}</p>
         </article>
-      }
-    </div>
-  </div>
-</section>
-
-<section class="section testimonials">
-  <div class="container">
-    <div class="section-head">
-      <div>
-        <span class="eyebrow">Voces del camino</span>
-        <h2>Historias que vuelven a contarse.</h2>
-      </div>
-      <div class="rating-summary">
-        <span class="stars">★★★★★</span>
-        <div>
-          <strong>4.9 de 5</strong>
-          <small>Basado en 128 opiniones verificadas</small>
-        </div>
-      </div>
-    </div>
-
-    <div class="testimonial-grid">
-      @for (testimonial of testimonials; track testimonial.name) {
-        <figure class="testimonial-card">
-          <span class="quote-mark">“</span>
-          <blockquote>{{ testimonial.quote }}</blockquote>
-          <figcaption>
-            <span class="person-avatar">{{ testimonial.initials }}</span>
-            <span>
-              <strong>{{ testimonial.name }}</strong>
-              <small>{{ testimonial.detail }}</small>
-            </span>
-          </figcaption>
-        </figure>
       }
     </div>
   </div>

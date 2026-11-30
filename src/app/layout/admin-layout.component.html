@@ -40,11 +40,20 @@
           <span>Ver sitio público</span>
         </a>
         <div class="admin-user">
-          <span class="avatar">TA</span>
+          <span class="avatar">{{ auth.initials() }}</span>
           <div>
-            <strong>Equipo TourApp</strong>
-            <small>Operaciones</small>
+            <strong>{{ auth.username() }}</strong>
+            <small>{{ roleLabel() }}</small>
           </div>
+          <button
+            type="button"
+            class="logout-button"
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
+            (click)="logout(); closeOnMobile()"
+          >
+            <mat-icon>logout</mat-icon>
+          </button>
         </div>
       </div>
     </div>
@@ -65,7 +74,18 @@
         Ver sitio
       </a>
 
-      <span class="toolbar-avatar" title="Equipo TourApp">TA</span>
+      <span class="toolbar-avatar" [title]="auth.username()">{{ auth.initials() }}</span>
+
+      <button
+        mat-icon-button
+        type="button"
+        class="toolbar-logout"
+        title="Cerrar sesión"
+        aria-label="Cerrar sesión"
+        (click)="logout()"
+      >
+        <mat-icon>logout</mat-icon>
+      </button>
     </mat-toolbar>
 
     <div class="admin-content">

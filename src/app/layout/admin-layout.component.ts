@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, effect, inject, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -7,6 +7,7 @@ import { MatSidenav, MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { map } from 'rxjs';
+import { AuthService } from '../services/auth.service';
 
 interface NavItem {
   label: string;
@@ -36,6 +37,7 @@ interface NavSection {
 })
 export class AdminLayoutComponent {
   private readonly breakpoint = inject(BreakpointObserver);
+  protected readonly auth = inject(AuthService);
 
   protected readonly isMobile = toSignal(
     this.breakpoint.observe('(max-width: 980px)').pipe(map((result) => result.matches)),
@@ -83,6 +85,12 @@ export class AdminLayoutComponent {
       sidenav.mode = this.isMobile() ? 'over' : 'side';
       sidenav.opened = !this.isMobile();
     });
+  }
+
+  protected readonly roleLabel = computed(() => this.auth.roles()[0] ?? 'Usuario');
+
+  protected logout(): void {
+    this.auth.logout(false, '/');
   }
 
   protected toggleSidenav(): void {

@@ -1,6 +1,15 @@
 import { inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, map, tap } from 'rxjs';
+
+/** Extrae el id de una URL como http://localhost:9494/v1/clients/12 → 12. */
+function idFromLocation(location: string | null): number {
+  const id = Number(location?.split('/').filter(Boolean).pop());
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error('El servidor no devolvió el identificador del registro creado.');
+  }
+  return id;
+}
 
 /**
  * Servicio base para los CRUD del backend TourApp.
@@ -27,6 +36,16 @@ export abstract class CrudService<T> {
 
   save(item: T): Observable<unknown> {
     return this.http.post(this.url, item);
+  }
+
+  /**
+   * Igual que save(), pero devuelve el id del registro creado.
+   * El backend responde 201 sin cuerpo y envía el id en la cabecera Location.
+   */
+  saveAndGetId(item: T): Observable<number> {
+    return this.http
+      .post(this.url, item, { observe: 'response' })
+      .pipe(map((response) => idFromLocation(response.headers.get('Location'))));
   }
 
   update(id: number, item: T): Observable<unknown> {

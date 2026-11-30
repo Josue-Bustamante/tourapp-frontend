@@ -3,16 +3,19 @@ import { EntityCrudComponent } from '../../shared/entity-crud.component';
 import { CrudColumn, CrudField } from '../../shared/crud-types';
 import { UserDataService } from '../../services/user-data.service';
 
+/**
+ * Listado de solo lectura: la API de usuarios (/v1/userdata) no recibe contraseñas ni roles,
+ * por lo que crear o editar usuarios desde la web no es posible sin cambiar el backend.
+ */
 @Component({
   selector: 'app-users-admin',
   imports: [EntityCrudComponent],
   template: `
     <app-entity-crud
       title="Usuarios"
-      subtitle="Usuarios del sistema asociados a las reservas."
+      subtitle="Cuentas con acceso al sistema. Las reservas se registran a nombre del usuario con sesión."
       icon="manage_accounts"
       entityName="usuario"
-      addLabel="Nuevo usuario"
       [columns]="columns"
       [fields]="fields"
       [service]="service"
@@ -20,7 +23,8 @@ import { UserDataService } from '../../services/user-data.service';
       [searchKeys]="['nameUser']"
       searchPlaceholder="Buscar usuario..."
       emptyTitle="Todavía no hay usuarios"
-      emptyText="Crea al menos un usuario para poder registrar reservas."
+      emptyText="Los usuarios se crean directamente en la base de datos."
+      [readOnly]="true"
     ></app-entity-crud>
   `,
 })
@@ -33,29 +37,5 @@ export class UsersAdminComponent {
     { key: 'enabled', label: 'Estado', type: 'boolean' },
   ];
 
-  protected readonly fields: CrudField[] = [
-    {
-      key: 'nameUser',
-      label: 'Nombre de usuario',
-      required: true,
-      minLength: 3,
-      maxLength: 50,
-      autocomplete: 'username',
-    },
-    {
-      key: 'passwordUser',
-      label: 'Contraseña',
-      type: 'password',
-      required: true,
-      minLength: 4,
-      maxLength: 255,
-      autocomplete: 'new-password',
-      hint: 'En este proyecto académico se almacena tal como la escribes.',
-    },
-    {
-      key: 'enabled',
-      label: 'Usuario activo',
-      type: 'checkbox',
-    },
-  ];
+  protected readonly fields: CrudField[] = [];
 }

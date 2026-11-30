@@ -45,7 +45,7 @@
     <div class="notice notice--error">
       <mat-icon>cloud_off</mat-icon>
       <div>
-        <strong>Sin conexión con la API</strong>
+        <strong>No se pudieron cargar los datos</strong>
         <p>{{ error() }}</p>
       </div>
       <button mat-stroked-button type="button" (click)="loadAll()">Reintentar</button>
@@ -65,7 +65,7 @@
           {{
             error()
               ? 'Revisa la conexión con el backend.'
-              : 'Las reservas del sitio público aparecerán aquí.'
+              : 'Las reservas que registres aparecerán aquí.'
           }}
         </p>
         @if (!error()) {

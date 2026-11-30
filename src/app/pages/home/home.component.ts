@@ -3,10 +3,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { Router, RouterLink } from '@angular/router';
 import { Tour } from '../../models/tour';
 import { TourService } from '../../services/tour.service';
-import { DEMO_TOURS } from '../../demo-data';
 import { tourImage } from '../../tour-images';
 import { TourCardComponent } from '../../shared/tour-card.component';
 import { DuracionPipe, MoneyPipe } from '../../pipes';
+import { apiErrorMessage } from '../../utils/api-error';
 
 @Component({
   selector: 'app-home',
@@ -21,10 +21,29 @@ export class HomeComponent {
   protected readonly search = signal('');
   protected readonly loading = signal(true);
   protected readonly tours = signal<Tour[]>([]);
-  protected readonly demoMode = this.tourService.$demoMode;
+  protected readonly error = signal('');
 
-  protected readonly heroTour = computed(() => this.tours()[0] ?? DEMO_TOURS[0]);
+  protected readonly heroTour = computed(() => this.tours()[0] ?? null);
   protected readonly featuredTours = computed(() => this.tours().slice(0, 3));
+
+  /** Cifras reales calculadas con los tours publicados. */
+  protected readonly stats = computed(() => {
+    const tours = this.tours();
+    const places = new Set<string>();
+    for (const tour of tours) {
+      for (const place of tour.places ?? []) places.add(place.namePlace.trim().toLowerCase());
+    }
+
+    const prices = tours.map((tour) => Number(tour.basePrice));
+    const hours = tours.map((tour) => Number(tour.durationHours));
+
+    return {
+      tours: tours.length,
+      places: places.size,
+      minPrice: prices.length ? Math.min(...prices) : 0,
+      avgHours: hours.length ? hours.reduce((sum, value) => sum + value, 0) / hours.length : 0,
+    };
+  });
 
   protected readonly quickSearches = ['Machu Picchu', 'Valle Sagrado', 'Amazonas', 'Titicaca'];
 
@@ -59,18 +78,18 @@ export class HomeComponent {
   protected readonly benefits = [
     {
       icon: 'verified',
-      title: 'Guías certificados',
-      text: 'Expertos locales que conocen cada sendero, cada historia y cada parada fuera de ruta.',
+      title: 'Guías con credencial',
+      text: 'Cada salida tiene un guía asignado que cuenta con su carné de MINCETUR.',
     },
     {
-      icon: 'groups',
-      title: 'Grupos pequeños',
-      text: 'Máximo 12 viajeros por salida. Más conversación, más calma y mejor ritmo.',
+      icon: 'directions_bus',
+      title: 'Transporte y conductor',
+      text: 'Cada viaje se programa con su propio bus y conductor, definidos antes de la salida.',
     },
     {
-      icon: 'eco',
-      title: 'Viajes responsables',
-      text: 'Trabajamos con comunidades y hospedajes locales para que el impacto se quede en el destino.',
+      icon: 'event_available',
+      title: 'Salidas con fecha y hora',
+      text: 'Reservas sobre viajes programados, con precio por persona claro desde el inicio.',
     },
   ];
 
@@ -85,7 +104,7 @@ export class HomeComponent {
       number: '02',
       icon: 'event_available',
       title: 'Reserva tu salida',
-      text: 'Selecciona la fecha, cuéntanos quién viaja y confirma en pocos pasos.',
+      text: 'Elige una de las salidas programadas, registra al titular y confirma la reserva.',
     },
     {
       number: '03',
@@ -95,37 +114,23 @@ export class HomeComponent {
     },
   ];
 
-  protected readonly testimonials = [
-    {
-      quote:
-        'No fue solo ver Machu Picchu: fue entender la historia detrás de cada piedra. El guía hizo que todo tuviera sentido.',
-      name: 'María Fernanda R.',
-      detail: 'Machu Picchu Esencial · Lima',
-      initials: 'MF',
-    },
-    {
-      quote:
-        'El viaje al Amazonas superó cualquier expectativa. Dormir escuchando la selva y despertar con el río es algo que no olvidaré.',
-      name: 'Diego A.',
-      detail: 'Amazonas: Río y Selva · Bogotá',
-      initials: 'DA',
-    },
-    {
-      quote:
-        'Viajamos con nuestra hija de 9 años y todo fue fácil, seguro y muy humano. Se nota que aman lo que hacen.',
-      name: 'Carolina y José',
-      detail: 'Valle Sagrado · Arequipa',
-      initials: 'CJ',
-    },
-  ];
-
   constructor() {
-    this.tourService.findAllWithFallback().subscribe({
+    this.load();
+  }
+
+  protected load(): void {
+    this.loading.set(true);
+    this.error.set('');
+
+    this.tourService.findAll().subscribe({
       next: (tours) => {
-        this.tours.set(tours);
+        this.tours.set([...tours].sort((a, b) => Number(a.idTour) - Number(b.idTour)));
         this.loading.set(false);
       },
-      error: () => this.loading.set(false),
+      error: (error) => {
+        this.error.set(apiErrorMessage(error, 'No se pudieron cargar los tours.'));
+        this.loading.set(false);
+      },
     });
   }
 

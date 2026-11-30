@@ -7,6 +7,4 @@ export interface Tour {
   basePrice: number;
   durationHours: number;
   places?: Place[];
-  /** Marca local: el tour proviene de los datos de demostración. */
-  demo?: boolean;
 }

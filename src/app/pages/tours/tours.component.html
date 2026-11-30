@@ -53,22 +53,12 @@
 
 <section class="catalog-body">
   <div class="container">
-    @if (demoMode()) {
-      <div class="notice">
-        <mat-icon>info</mat-icon>
-        <div>
-          <strong>Catálogo de demostración</strong>
-          <p>
-            No se pudo conectar con la API o todavía no hay tours publicados. Los tours mostrados
-            son ejemplos para que puedas recorrer la interfaz.
-          </p>
-        </div>
-      </div>
-    }
-
     <div class="results-head">
       <div>
-        <h2>{{ filteredTours().length }} experiencias encontradas</h2>
+        <h2>
+          {{ filteredTours().length }}
+          {{ filteredTours().length === 1 ? 'experiencia encontrada' : 'experiencias encontradas' }}
+        </h2>
         <p>
           @if (query().trim()) {
             Resultados para “{{ query() }}”
@@ -96,6 +86,21 @@
             <div class="skeleton-line short"></div>
           </div>
         }
+      </div>
+    } @else if (error()) {
+      <div class="notice notice--error">
+        <mat-icon>cloud_off</mat-icon>
+        <div>
+          <strong>No se pudo cargar el catálogo</strong>
+          <p>{{ error() }}</p>
+        </div>
+        <button type="button" class="btn btn-outline" (click)="load()">Reintentar</button>
+      </div>
+    } @else if (!tours().length) {
+      <div class="empty-state">
+        <mat-icon>travel_explore</mat-icon>
+        <h3>Aún no hay tours publicados</h3>
+        <p>Estamos preparando nuevas experiencias. Vuelve a visitarnos pronto.</p>
       </div>
     } @else if (filteredTours().length) {
       <div class="tours-grid">
