@@ -3,5 +3,6 @@ export const environment = {
   // En producción el frontend y la API se sirven desde el mismo dominio.
   // Si la API vive en otro host, coloca aquí la URL completa, por ejemplo:
   // HOST: 'https://api.tourapp.com'
-  HOST: '',
+  // IP del servidor backend 
+  HOST: 'http://192.168.1.21:8080/tourapp',
 };
